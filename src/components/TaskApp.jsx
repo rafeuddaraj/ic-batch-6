@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Stack, Row, Button } from "../ui";
 import { useTasks, useTasksDispatch } from "../context/TasksContext";
 import SearchBar from "./SearchBar";
@@ -15,6 +15,7 @@ export default function TaskApp() {
   const [searchText, setSearchText] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedTaskId, setSelectedTaskId] = useState(null);
+  const searchRef = useRef(null);
 
   const visibleTasks = tasks.filter((task) => {
     const matchesSearch = task.title
@@ -29,10 +30,31 @@ export default function TaskApp() {
   const remainingCount = tasks.length - doneCount;
   const selectedTask = tasks.find((task) => task.id === selectedTaskId);
 
+  useEffect(() => {
+    document.title = `TaskFlow (${remainingCount})`;
+  }, [remainingCount]);
+
+  useEffect(() => {
+    function handleKeyDown(e) {
+      const tag = document.activeElement.tagName;
+      if (e.key === "/" && tag !== "INPUT") {
+        e.preventDefault();
+        searchRef.current.focus();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
+
   return (
     <Stack>
       <Row>
-        <SearchBar searchText={searchText} onSearchChange={setSearchText} />
+        <SearchBar
+          ref={searchRef}
+          searchText={searchText}
+          onSearchChange={setSearchText}
+        />
         <ThemeToggle />
       </Row>
       <FilterTabs statusFilter={statusFilter} onFilterChange={setStatusFilter} />
