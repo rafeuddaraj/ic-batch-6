@@ -39,6 +39,7 @@ A new `lesson-NN` branch is added as each class is released. Switch branches wit
 | `lesson-18` | **TaskFlow** at the end of Lesson 18: useReducer | [Open branch](https://github.com/rafeuddaraj/ic-batch-6/tree/lesson-18) | [ZIP](https://github.com/rafeuddaraj/ic-batch-6/archive/refs/heads/lesson-18.zip) |
 | `lesson-19` | **TaskFlow** at the end of Lesson 19: Context + Reducer | [Open branch](https://github.com/rafeuddaraj/ic-batch-6/tree/lesson-19) | [ZIP](https://github.com/rafeuddaraj/ic-batch-6/archive/refs/heads/lesson-19.zip) |
 | `lesson-20` | **TaskFlow** at the end of Lesson 20: Refs | [Open branch](https://github.com/rafeuddaraj/ic-batch-6/tree/lesson-20) | [ZIP](https://github.com/rafeuddaraj/ic-batch-6/archive/refs/heads/lesson-20.zip) |
+| `lesson-21` | **TaskFlow** at the end of Lesson 21: Effects and API calls | [Open branch](https://github.com/rafeuddaraj/ic-batch-6/tree/lesson-21) | [ZIP](https://github.com/rafeuddaraj/ic-batch-6/archive/refs/heads/lesson-21.zip) |
 | `ui-kit` | The `ui` and `data` folders for TaskFlow | [Open branch](https://github.com/rafeuddaraj/ic-batch-6/tree/ui-kit) | [ZIP](https://github.com/rafeuddaraj/ic-batch-6/archive/refs/heads/ui-kit.zip) |
 
 ---
@@ -99,7 +100,7 @@ your-project/
     └── main.jsx
 ```
 
-The `lesson-NN` branches already include these folders, so you do not need the UI kit to just run a class's code.
+Each `lesson-NN` branch already includes the files it needs, so you do not need the UI kit to just run a class's code. From Lesson 21 the tasks come from an API, so those branches have no `data` folder.
 
 ---
 
