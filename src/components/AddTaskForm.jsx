@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { Stack, Row, Input, Button } from "../ui";
-import { fakeSubmit } from "../utils/fakeSubmit";
 import { useTasksDispatch } from "../context/TasksContext";
 
 export default function AddTaskForm() {
@@ -17,7 +16,17 @@ export default function AddTaskForm() {
     e.preventDefault();
     setStatus("submitting");
     try {
-      await fakeSubmit(title.trim());
+      const response = await fetch(
+        "https://jsonplaceholder.typicode.com/todos",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ title: title.trim(), completed: false }),
+        }
+      );
+      if (!response.ok) {
+        throw new Error("সার্ভারে কাজটা পাঠানো যায়নি");
+      }
       dispatch({ type: "added", id: Date.now(), title: title.trim() });
       setTitle("");
       setStatus("success");
