@@ -8,7 +8,9 @@ function ThemedPage() {
 
   return (
     <Page title="TaskFlow" theme={theme}>
-      <TaskApp />
+      <TasksProvider>
+        <TaskApp />
+      </TasksProvider>
     </Page>
   );
 }
@@ -16,9 +18,7 @@ function ThemedPage() {
 export default function App() {
   return (
     <ThemeProvider>
-      <TasksProvider>
-        <ThemedPage />
-      </TasksProvider>
+      <ThemedPage />
     </ThemeProvider>
   );
 }
