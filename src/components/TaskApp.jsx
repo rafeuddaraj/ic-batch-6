@@ -8,6 +8,8 @@ import TaskList from "./TaskList";
 import TaskDetails from "./TaskDetails";
 import TaskSummary from "./TaskSummary";
 import ThemeToggle from "./ThemeToggle";
+import OfflineBanner from "./OfflineBanner";
+import { useDebounce } from "../hooks/useDebounce";
 
 export default function TaskApp() {
   const tasks = useTasks();
@@ -16,11 +18,12 @@ export default function TaskApp() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [selectedTaskId, setSelectedTaskId] = useState(null);
   const searchRef = useRef(null);
+  const debouncedSearchText = useDebounce(searchText, 400);
 
   const visibleTasks = tasks.filter((task) => {
     const matchesSearch = task.title
       .toLowerCase()
-      .includes(searchText.toLowerCase());
+      .includes(debouncedSearchText.toLowerCase());
     const matchesStatus =
       statusFilter === "all" ||
       (statusFilter === "done" ? task.done : !task.done);
@@ -49,6 +52,7 @@ export default function TaskApp() {
 
   return (
     <Stack>
+      <OfflineBanner />
       <Row>
         <SearchBar
           ref={searchRef}
