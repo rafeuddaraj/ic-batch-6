@@ -1,8 +1,8 @@
-# TaskFlow: Lesson 21
+# TaskFlow: Lesson 22
 
-The TaskFlow project at the end of **Lesson 21: Effects and API Calls**, from the [IC MERN Stack Career Path: Batch 6](https://github.com/rafeuddaraj/ic-batch-6) repository.
+The TaskFlow project at the end of **Lesson 22: Custom Hooks**, from the [IC MERN Stack Career Path: Batch 6](https://github.com/rafeuddaraj/ic-batch-6) repository.
 
-This branch continues from [`lesson-20`](https://github.com/rafeuddaraj/ic-batch-6/tree/lesson-20). All the code here is the finished result of the class.
+This branch continues from [`lesson-21`](https://github.com/rafeuddaraj/ic-batch-6/tree/lesson-21). All the code here is the finished result of the class.
 
 ## Run it
 
@@ -20,95 +20,72 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 | `npm run preview` | Preview the production build locally |
 | `npm run lint` | Check the code with ESLint |
 
-Node.js 22.13 or newer is required (20.19 or newer also works). No new packages were added in this class. An internet connection is needed, because the task list now comes from an API.
+Node.js 22.13 or newer is required (20.19 or newer also works). No new packages were added in this class. An internet connection is needed, because the data comes from an API.
 
-## What changed since Lesson 20
+## What changed since Lesson 21
 
 To see every change in this class, compare the two branches:
 
 ```bash
-git diff lesson-20 lesson-21
+git diff lesson-21 lesson-22
 ```
 
 | File | Change |
 |---|---|
-| `src/context/TasksContext.jsx` | `TasksProvider` loads the tasks from an API with loading and error states. A new `TasksStore` inside it runs `useReducer` once the data has arrived. |
-| `src/App.jsx` | `TasksProvider` moved inside `Page`, so the page layout stays visible while the tasks are loading. |
-| `src/components/AddTaskForm.jsx` | Sends the new task to the server with a `POST` request. |
-| `src/components/TaskApp.jsx` | Two Effects: the browser tab title shows the number of remaining tasks, and pressing `/` focuses the search box. |
-| `src/components/SearchBar.jsx` | Accepts a `ref` prop and passes it to the input. |
-| `src/components/TaskTimer.jsx` | A cleanup stops the interval when the timer leaves the screen. |
-| `src/data/tasks.js` | **Removed.** The tasks now come from the API. |
-| `src/utils/fakeSubmit.js` | **Removed.** Replaced by a real `fetch` request. |
-
-## The API
-
-The class uses [JSONPlaceholder](https://jsonplaceholder.typicode.com), a free practice API.
-
-| Request | Used for |
-|---|---|
-| `GET https://jsonplaceholder.typicode.com/todos?_limit=10` | Load ten tasks |
-| `POST https://jsonplaceholder.typicode.com/todos` | Send a new task |
-
-It is a fake API: it replies as if the task was saved, but nothing is stored, so new tasks disappear after a refresh. It also returns the same `id` for every new task, so the app creates its own id with `Date.now()`.
+| `src/hooks/useFetch.js` | **New.** Loads a URL and returns `data`, `status` and `error`. |
+| `src/hooks/useLocalStorage.js` | **New.** Like `useState`, but the value is kept in `localStorage`. |
+| `src/hooks/useOnlineStatus.js` | **New.** Tells whether the browser is online. |
+| `src/hooks/useDebounce.js` | **New.** Returns a value only after it has stopped changing for a while. |
+| `src/components/OfflineBanner.jsx` | **New.** Shows a message while you are offline. |
+| `src/context/TasksContext.jsx` | The loading code is replaced by one `useFetch` call. |
+| `src/context/ThemeContext.jsx` | The theme is now saved with `useLocalStorage`, so it survives a refresh. |
+| `src/components/TaskDetails.jsx` | Loads and shows the name of the user assigned to the task. |
+| `src/components/TaskApp.jsx` | Search waits 400 ms after you stop typing, and the offline banner was added. |
 
 ## The core ideas of this class
 
-**1. An Effect keeps a component in sync with something outside React.**
-The browser tab title, keyboard events, timers and the network are all outside React.
+**1. The problem: the same code twice.**
+The task list and the task details both need loading, success and error states around a `fetch`. Copying that code means fixing every mistake twice.
 
-```jsx
-useEffect(() => {
-  document.title = `TaskFlow (${remainingCount})`;
-}, [remainingCount]);
+**2. A custom hook is your own function whose name starts with `use`.**
+It can call other hooks.
+
+```js
+const { data, status, error } = useFetch(url);
 ```
 
-**2. The three forms of the dependency array.**
+When the `url` changes, the hook loads again, and its `ignore` flag makes sure an old reply does not replace the new one.
 
-| Written as | When the Effect runs |
-|---|---|
-| No array | After every render |
-| `[]` | When the component first appears |
-| `[remainingCount]` | When it first appears, and whenever `remainingCount` changes |
+`useTasks()` and `useTheme()` from the context class were custom hooks too.
 
-Every prop or state value that the Effect uses belongs in the array. If ESLint warns about a missing dependency, fix the code instead of ignoring the warning.
+**3. Hooks share logic, not state.**
+Every call gets its own state. `TasksProvider` and `TaskDetails` both use `useFetch`, but they do not see each other's `status`. To share a value, lift the state up or use context.
 
-**3. Setup and cleanup.**
-Whatever the setup starts, the cleanup stops. React runs the cleanup before the Effect runs again, and when the component leaves the screen.
+**4. Rules of hooks.**
+Call hooks at the top level of a component or of another hook. Never call them inside a condition, a loop or a nested function.
 
-```jsx
-useEffect(() => {
-  window.addEventListener("keydown", handleKeyDown);
-  return () => window.removeEventListener("keydown", handleKeyDown);
-}, []);
+**5. The other hooks.**
+
+```js
+// saved in localStorage
+const [theme, setTheme] = useLocalStorage("taskflow-theme", "light");
+
+// true or false
+const isOnline = useOnlineStatus();
+
+// updates 400 ms after the last keystroke
+const debouncedSearchText = useDebounce(searchText, 400);
 ```
 
-In development, `StrictMode` mounts every component, removes it and mounts it again on purpose, so seeing an Effect run twice is normal. It helps you find a missing cleanup. This does not happen in production.
+Each hook cleans up after itself: `useOnlineStatus` removes its event listeners, and `useDebounce` clears its timeout.
 
-**4. Fetching data.**
+In this app the search filters tasks in the browser, so debouncing makes little visible difference. It matters when every keystroke would send a request to a server.
 
-- Calling `fetch` directly while rendering creates an infinite loop: new data changes the state, the component renders again, and it fetches again.
-- Fetch inside `useEffect` instead. The Effect callback cannot be `async`, so declare an `async` function inside it and call it.
-- Handle three states: `loading`, `error` and `success`.
-- `fetch` does not throw for a 404 or 500 reply. Check `response.ok` yourself.
-- Use an `ignore` flag in the cleanup, so that an old, slow response cannot overwrite a newer one. The request is still sent; its result is just not used.
-- The API calls the field `completed`, while the app uses `done`. The data is converted once, where it enters the app.
-
-**5. You might not need an Effect.**
-
-| Task | Where it belongs |
-|---|---|
-| Filtering or counting the task list | Calculate it while rendering |
-| Clearing the form after submitting | In the event handler |
-| Updating one state because another changed | Calculate it while rendering instead of chaining Effects |
-
-Calculations go in rendering, event work goes in event handlers, and Effects are for syncing with outside systems.
-
-The class uses a few temporary experiments (such as `console.log` Effects and a deliberately wrong URL) to explain these ideas. They are not part of this branch's code.
+The class uses a few small examples (a user picker, a counter and a server search) to explain these ideas. They are deleted at the end of the class, so they are not part of this branch.
 
 ## What comes next
 
-The next class is about custom hooks: moving repeated logic, such as loading data, into hooks of your own.
+Everything still lives on a single page. The next class adds React Router, with separate pages and URLs.
 
 ## Project structure
 
@@ -120,6 +97,7 @@ src/
 ├── components/
 │   ├── AddTaskForm.jsx
 │   ├── FilterTabs.jsx
+│   ├── OfflineBanner.jsx
 │   ├── SearchBar.jsx
 │   ├── TaskApp.jsx
 │   ├── TaskDetails.jsx
@@ -131,14 +109,18 @@ src/
 ├── context/
 │   ├── TasksContext.jsx
 │   └── ThemeContext.jsx
+├── hooks/
+│   ├── useDebounce.js
+│   ├── useFetch.js
+│   ├── useLocalStorage.js
+│   └── useOnlineStatus.js
 ├── state/tasksReducer.js
 └── ui/            (prebuilt UI kit)
 ```
 
 ## Learn more
 
-- [Synchronizing with Effects](https://react.dev/learn/synchronizing-with-effects)
-- [You Might Not Need an Effect](https://react.dev/learn/you-might-not-need-an-effect)
-- [Lifecycle of Reactive Effects](https://react.dev/learn/lifecycle-of-reactive-effects)
-- [`useEffect`](https://react.dev/reference/react/useEffect)
-- [Using the Fetch API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch)
+- [Reusing Logic with Custom Hooks](https://react.dev/learn/reusing-logic-with-custom-hooks)
+- [Rules of Hooks](https://react.dev/reference/rules/rules-of-hooks)
+- [`localStorage`](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage)
+- [`navigator.onLine`](https://developer.mozilla.org/en-US/docs/Web/API/Navigator/onLine)
